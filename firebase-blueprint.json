@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "BingoSession": {
+      "title": "BingoSession",
+      "description": "Represents a real-time synchronized Bingo game session.",
+      "type": "object",
+      "properties": {
+        "gameCode": {
+          "type": "string",
+          "description": "The unique uppercase alpha-numeric session code."
+        },
+        "history": {
+          "type": "array",
+          "description": "An ordered list of called numbers."
+        },
+        "proposedNumber": {
+          "type": "integer",
+          "description": "The currently proposed next number staging call, or null."
+        },
+        "adminId": {
+          "type": "string",
+          "description": "The UID of the host/caller admin."
+        },
+        "patternType": {
+          "type": "string",
+          "description": "The active winning pattern configuration (e.g., line, blackout, four_corners, custom)."
+        },
+        "customPatternGrid": {
+          "type": "array",
+          "description": "An array of 25 booleans representing the customized pattern layout grid."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the session was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the session was last updated."
+        }
+      },
+      "required": ["gameCode", "history", "adminId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": "BingoSession",
+      "description": "Real-time game sessions stored by their unique uppercase game code."
+    }
+  }
+}

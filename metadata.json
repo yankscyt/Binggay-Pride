@@ -1,0 +1,6 @@
+{
+  "name": "BINGGAY Live Pro",
+  "description": "A high-visibility Rainbow themed Bingo stage display with separate Admin controller and Audience screens synced in real-time, designed for Pride Month events.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

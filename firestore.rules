@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net - default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable global helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(adminId) {
+      return isSignedIn() && request.auth.uid == adminId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSession(data) {
+      return data.gameCode is string 
+        && data.gameCode.size() >= 3 
+        && data.gameCode.size() <= 20
+        && data.gameCode.matches('^[A-Z0-9]+$')
+        && data.history is list
+        && (data.proposedNumber == null || data.proposedNumber is int)
+        && data.adminId is string
+        && data.adminId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('patternType' in data) || (data.patternType is string && data.patternType.size() >= 3 && data.patternType.size() <= 20))
+        && (!('customPatternGrid' in data) || (data.customPatternGrid is list && data.customPatternGrid.size() == 25));
+    }
+
+    // 3. Game Session Collections and Security Rules
+    match /sessions/{sessionId} {
+      // Get single gets is allowed for all users (players don't need to sign in)
+      allow get: if isValidId(sessionId);
+      
+      // Blanket listing is forbidden to prevent scraping
+      allow list: if false;
+
+      // Only authenticated users can create sessions with correct UID mapping
+      allow create: if isSignedIn() 
+        && isValidId(sessionId) 
+        && sessionId == incoming().gameCode
+        && incoming().adminId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().history.size() == 0
+        && isValidSession(incoming());
+
+      // Only the host (owner of adminId) can update the game session state
+      allow update: if isSignedIn()
+        && isValidId(sessionId)
+        && isOwner(existing().adminId)
+        && incoming().adminId == existing().adminId
+        && incoming().gameCode == existing().gameCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isValidSession(incoming());
+
+      // No client is allowed to delete sessions manually
+      allow delete: if false;
+    }
+  }
+}
